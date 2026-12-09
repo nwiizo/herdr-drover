@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<title>herdr-drover</title>
+<style>
+  :root {
+    --paper: #E3E8DA;
+    --ink: #1E2B25;
+    --muted: #55645B;
+    --route: #C98B1E;
+    --pane: #F7F8F2;
+    --herdr: #4F7254;
+    --rex: #3A5872;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+    font-weight: 300;
+    -webkit-font-smoothing: antialiased;
+  }
+  html[data-lang="en"] body { font-family: "Avenir Next", "Hiragino Sans", sans-serif; font-weight: 400; }
+  html[data-lang="ja"] [lang="en"], html[data-lang="en"] [lang="ja"] { display: none; }
+  code, .mono { font-family: "SF Mono", Menlo, monospace; font-weight: 400; }
+
+  .frame { width: 1600px; height: 900px; padding: 72px 80px 0; }
+
+  header { display: flex; align-items: flex-end; gap: 48px; }
+  h1 {
+    font-family: "DIN Condensed", sans-serif;
+    font-weight: 700;
+    font-size: 136px;
+    line-height: 0.78;
+    letter-spacing: -0.5px;
+  }
+  .lead { font-size: 31px; line-height: 1.45; font-weight: 600; padding-bottom: 2px; }
+  html[data-lang="en"] .lead { font-weight: 600; font-size: 31px; }
+  .lead small { display: block; margin-top: 6px; font-size: 19px; font-weight: 300; color: var(--muted); }
+  html[data-lang="en"] .lead small { font-weight: 400; }
+
+  .stage {
+    display: grid;
+    grid-template-columns: 540px 1fr 540px;
+    align-items: center;
+    margin-top: 64px;
+  }
+  .window {
+    height: 300px;
+    display: flex;
+    flex-direction: column;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--ink);
+  }
+  .bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 9px 16px 8px;
+    color: #FFFFFF;
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .bar .tab { font-size: 15px; font-weight: 400; opacity: 0.85; }
+  .herdr .bar { background: var(--herdr); }
+  .rex .bar { background: var(--rex); }
+
+  .panes {
+    position: relative;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 60fr 40fr;
+    gap: 2px;
+  }
+  .column { display: grid; grid-template-rows: 1fr 1fr; gap: 2px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .pane {
+    background: var(--pane);
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow: hidden;
+  }
+  .pane .cmd { font-family: "SF Mono", Menlo, monospace; font-weight: 600; font-size: 14px; }
+  .herdr .cmd { color: var(--herdr); }
+  .rex .cmd { color: var(--rex); }
+  .pane .thread { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; color: var(--ink); }
+  .pane .dir { display: block; font-family: "SF Mono", Menlo, monospace; font-size: 12px; color: var(--muted); }
+
+  .ratio {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 1px 7px;
+    border-radius: 9px;
+    background: var(--route);
+    color: #FFFFFF;
+    font-family: "DIN Condensed", sans-serif;
+    font-size: 16px;
+    line-height: 18px;
+    padding-top: 3px;
+  }
+
+  .route { position: relative; height: 300px; }
+  .route svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .route .command {
+    position: absolute;
+    left: 50%;
+    top: 92px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 6px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--pane);
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .route .note {
+    position: absolute;
+    left: 50%;
+    top: 196px;
+    transform: translateX(-50%);
+    width: 260px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 36px;
+    margin-top: 66px;
+  }
+  .feature { border-left: 3px solid var(--ink); padding-left: 18px; }
+  .feature h2 { font-size: 22px; font-weight: 600; line-height: 1.3; }
+  .feature p { margin-top: 8px; font-size: 16.5px; line-height: 1.65; word-break: auto-phrase; }
+  html[data-lang="en"] .feature p { font-size: 16.5px; line-height: 1.55; }
+  .feature code { font-size: 14.5px; }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 42px;
+  }
+  footer .url { font-family: "DIN Condensed", sans-serif; font-size: 34px; line-height: 1; padding-top: 4px; }
+  footer .meta { font-size: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <h1>herdr-drover</h1>
+    <p class="lead">
+      <span lang="ja">Herdr のワークスペースを、分割と<br>エージェントの会話ごと Rex に開き直す。</span>
+      <span lang="en">Reopen your Herdr workspaces in Rex,<br>splits and agent conversations included.</span>
+      <small lang="ja">元のワークスペースは開いたまま。Rex から Herdr への逆向きにも使える。</small>
+      <small lang="en">The original stays open. It also works the other way, from Rex to Herdr.</small>
+    </p>
+  </header>
+
+  <section class="stage">
+    <div class="window herdr">
+      <div class="bar"><span>Herdr</span><span class="tab mono">blog</span></div>
+      <div class="panes">
+        <div class="pane">
+          <span class="cmd">codex</span>
+          <span class="thread" lang="ja">記事の構成を見直す</span>
+          <span class="thread" lang="en">Rework the article outline</span>
+        </div>
+        <div class="column">
+          <div class="pane">
+            <span class="cmd">claude</span>
+            <span class="thread" lang="ja">図の説明文を直す</span>
+            <span class="thread" lang="en">Fix the figure captions</span>
+          </div>
+          <div class="row">
+            <div class="pane"><span class="cmd">zsh</span><span class="dir">~/src/blog</span></div>
+            <div class="pane"><span class="cmd">zsh</span><span class="dir">~/src/blog</span></div>
+          </div>
+        </div>
+        <span class="ratio" style="left: 60%; top: 88%;">60:40</span>
+        <span class="ratio" style="left: 80%; top: 50%;">50:50</span>
+        <span class="ratio" style="left: 80%; top: 88%;">50:50</span>
+      </div>
+    </div>
+
+    <div class="route">
+      <svg viewBox="0 0 280 300" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 6 150 C 70 60, 210 60, 262 150" fill="none" stroke="#C98B1E" stroke-width="5" stroke-dasharray="12 9" stroke-linecap="round"/>
+        <path d="M 248 132 L 266 154 L 240 160" fill="none" stroke="#C98B1E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="command">herdr-rex to-rex w1</div>
+      <p class="note" lang="ja">タブ名、作業ディレクトリ、<br>分割の比率、会話を引き継ぐ</p>
+      <p class="note" lang="en">Carries tab names, directories,<br>split ratios, and conversations</p>
+    </div>
+
+    <div class="window rex">
+      <div class="bar"><span>Rex</span><span class="tab mono">blog</span></div>
+      <div class="panes">
+        <div class="pane">
+          <span class="cmd">codex resume &lt;id&gt;</span>
+          <span class="thread" lang="ja">記事の構成を見直す</span>
+          <span class="thread" lang="en">Rework the article outline</span>
+        </div>
+        <div class="column">
+          <div class="pane">
+            <span class="cmd">claude --resume &lt;id&gt;</span>
+            <span class="thread" lang="ja">図の説明文を直す</span>
+            <span class="thread" lang="en">Fix the figure captions</span>
+          </div>
+          <div class="row">
+            <div class="pane"><span class="cmd">zsh</span><span class="dir">~/src/blog</span></div>
+            <div class="pane"><span class="cmd">zsh</span><span class="dir">~/src/blog</span></div>
+          </div>
+        </div>
+        <span class="ratio" style="left: 60%; top: 88%;">60:40</span>
+        <span class="ratio" style="left: 80%; top: 50%;">50:50</span>
+        <span class="ratio" style="left: 80%; top: 88%;">50:50</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="features">
+    <div class="feature">
+      <h2 lang="ja">分割をそのまま</h2>
+      <h2 lang="en">Same splits</h2>
+      <p lang="ja">縦横の向き、入れ子、比率を <code>herdr pane layout</code> から組み立て直す。</p>
+      <p lang="en">Direction, nesting, and ratio are rebuilt from <code>herdr pane layout</code>.</p>
+    </div>
+    <div class="feature">
+      <h2 lang="ja">会話の続きから</h2>
+      <h2 lang="en">Same conversations</h2>
+      <p lang="ja">Codex と Claude Code は同じ会話を再開する。ID がない Codex はスレッド名と作業ディレクトリから探す。</p>
+      <p lang="en">Codex and Claude Code resume the same conversation. Without a recorded ID, Codex is matched by thread name and directory.</p>
+    </div>
+    <div class="feature">
+      <h2 lang="ja">リモートマシンでも</h2>
+      <h2 lang="en">Remote machines</h2>
+      <p lang="ja"><code>--machine</code> と <code>--rex-server</code> で、SSH 先のワークスペースをそのマシンの Rex に開き直す。</p>
+      <p lang="en"><code>--machine</code> and <code>--rex-server</code> reopen a remote workspace in Rex on that same machine.</p>
+    </div>
+    <div class="feature">
+      <h2 lang="ja">まとめて開き直す</h2>
+      <h2 lang="en">All at once</h2>
+      <p lang="ja"><code>scripts/sync-to-rex.sh</code> がこの Mac と各リモートを並列に処理する。既存のセッションは飛ばし、<code>--dry-run</code> で予定を確かめられる。</p>
+      <p lang="en"><code>scripts/sync-to-rex.sh</code> covers this Mac and each remote in parallel, skips existing sessions, and shows the plan with <code>--dry-run</code>.</p>
+    </div>
+  </section>
+
+  <footer>
+    <span class="url">github.com/nwiizo/herdr-drover</span>
+    <span class="meta" lang="ja">Rust 製の CLI。コマンド名は <code>herdr-rex</code></span>
+    <span class="meta" lang="en">A Rust CLI, installed as <code>herdr-rex</code></span>
+  </footer>
+</div>
+<script>
+  const lang = new URLSearchParams(location.search).get("lang");
+  if (lang === "en") {
+    document.documentElement.dataset.lang = "en";
+    document.documentElement.lang = "en";
+  }
+</script>
+</body>
+</html>

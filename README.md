@@ -1,5 +1,7 @@
 # herdr-drover
 
+![Herdr と Rex に同じ分割の blog タブが並び、herdr-rex to-rex で移した Rex 側のエージェントが codex resume と claude --resume で同じ会話を再開する図](docs/overview-ja.png)
+
 [Herdr](https://herdr.dev/) のワークスペースを、分割とコーディングエージェントの会話ごと Rex のセッションとして開き直す。CLI のコマンド名は `herdr-rex`。逆方向は Rex のセッションから Herdr のワークスペースを作る。元のワークスペースは開いたままにする。既定では同じ Mac 上で転送し、[リモートマシン](#リモートマシンで開き直す)も指定できる。
 
 ## 使い方
@@ -100,6 +102,8 @@ shellcheck -s sh scripts/sync-to-rex.sh tests/manager.sh
 ```
 
 テストは `tests/manager.sh` を Herdr と Rex の代わりに置き、実際のセッションに触れずに転送とスクリプトの動作を確かめる。スクリプトのテストには `jq` が必要。
+
+冒頭の図は `docs/overview.html` をヘッドレス Chrome で 1600×900、倍率 2 で撮った `docs/overview-ja.png`。英語版の `docs/overview-en.png` は URL に `?lang=en` を付けて撮る。
 
 ## ライセンス
 
