@@ -2,11 +2,11 @@
 
 ![A Herdr tab and a Rex tab with the same splits. After herdr-drover to-rex, the Rex agent panes resume the same conversations with codex resume and claude --resume.](docs/overview-en.png)
 
-herdr-drover reopens [Herdr](https://herdr.dev/) workspaces as Rex sessions, keeping their split layout and coding-agent conversations. It also works the other way, creating a Herdr workspace from a Rex session. The original stays open. Transfers run on this Mac by default, and [remote machines](#remote-machines) are supported.
+herdr-drover reopens [Herdr](https://herdr.dev/) workspaces as Rex sessions, keeping their split layout and coding-agent conversations. It also works the other way, creating a Herdr workspace from a Rex session. The original stays open.
 
 ## Usage
 
-Start Herdr and Rex, then give Claude Code or Codex the prompt below. The agent reads this repository and uses whatever method works in its environment. Run the agent in a terminal that can control Herdr and Rex.
+Start Herdr and Rex, then give Claude Code or Codex this prompt. Run the agent in a terminal that can control Herdr and Rex.
 
 ```text
 Using https://github.com/nwiizo/herdr-drover as a reference, reopen my Herdr workspaces in Rex with their splits and agent conversations.
@@ -18,38 +18,17 @@ For a single workspace, name it:
 Using https://github.com/nwiizo/herdr-drover as a reference, reopen the Herdr workspace "<workspace name>" in Rex.
 ```
 
-Agents reopened in Rex start in the normal mode that asks for approval. Launch options from the original pane, such as flags that skip approval prompts, are not carried over.
+The rest of this README is the reference the agent works from.
 
-## Commands
+## Install
 
-Run `cargo install --path .` in this repository to install `herdr-drover`. It looks for the Rex CLI on PATH, then in Rex.app on macOS. Set `REX_BIN` to use another binary.
-
-```sh
-herdr-drover list herdr
-herdr-drover to-rex w1 --dry-run
-herdr-drover to-rex w1
-
-herdr-drover list rex
-herdr-drover to-herdr project --name project-review
-```
-
-A successful transfer prints the destination ID. Open it from the sidebar in Rex or the workspace list in Herdr. `--dry-run` prints the planned tabs, panes, directories, and agents as JSON. If a destination with the same name exists, choose another name with `--name`.
-
-## Remote machines
-
-Pass a saved Herdr SSH machine (a label or ID from `herdr machine list`) to `--machine`, and a Rex host (a label or address from `rex hosts list`) to `--rex-server`. Each option switches only the commands for its own side, so pointing both at the same machine reopens the workspace there with that machine's directories and conversations.
-
-```sh
-herdr-drover --machine remote list herdr
-herdr-drover --machine remote --rex-server remote to-rex w3 --dry-run
-herdr-drover --machine remote --rex-server remote to-rex w3
-```
-
-Working directories are resolved on the destination machine. Only a local destination has its directories checked on this Mac before anything is created; on a remote destination, a missing directory makes creation fail. `--machine` cannot be combined with `--herdr-session`. Codex records are read only from this Mac, so with `--machine` only the conversation IDs that Herdr recorded are used.
+- With Cargo, clone this repository and run `cargo install --path .`. The clone also provides `scripts/sync-to-rex.sh`. For the command alone, `cargo install --git https://github.com/nwiizo/herdr-drover` is enough.
+- herdr-drover needs `herdr` and the Rex CLI. It looks for `rex` on PATH, then in Rex.app on macOS; set `REX_BIN` to use another binary. The sync script also needs `jq`.
+- Without Cargo, follow [Reopen a workspace by hand](#reopen-a-workspace-by-hand).
 
 ## Reopen every workspace
 
-`scripts/sync-to-rex.sh` reopens every workspace in this Mac's Herdr as a Rex session. On remote machines, it covers each enabled saved Herdr machine whose SSH target is also a Rex host. The script contains no machine names; it matches the targets from `herdr machine list --json` against `rex hosts list --json`. Each destination runs in parallel.
+`scripts/sync-to-rex.sh` reopens every workspace in this Mac's Herdr as a Rex session. It also covers each enabled saved Herdr machine whose SSH target is also a Rex host, matching `herdr machine list --json` against `rex hosts list --json`, so no machine names are needed. Each destination runs in parallel.
 
 ```sh
 scripts/sync-to-rex.sh --dry-run   # show what would be created
@@ -57,40 +36,100 @@ scripts/sync-to-rex.sh             # create only the workspaces missing from Rex
 scripts/sync-to-rex.sh --replace   # close same-named Rex sessions and create them again
 ```
 
-A workspace with the same name as an existing Rex session is skipped by default. `--replace` closes that session, ending the programs running in it, and then creates it again. The script prints one line per workspace, such as `local: created ...`, and exits with status 1 if any workspace failed. It needs `herdr`, `herdr-drover`, `jq`, and the Rex CLI (`REX_BIN`, `rex` on PATH, then Rex.app). Rex tabs take their names from Herdr, so rename tabs in Herdr.
+Run `--dry-run` first. A workspace with the same name as an existing Rex session is skipped. `--replace` closes that session, ending the programs running in it, so use it only when asked. The script prints one line per workspace, such as `local: created <name> <session>`, and exits with status 1 if any workspace failed.
 
-## Resuming agents
+## Reopen one workspace
 
-Codex and Claude Code are supported. herdr-drover starts `codex resume <UUID>` or `claude --resume <UUID>` from the conversation ID that Herdr recorded, or from a record that Rex trusts for resuming. When Herdr has no Codex conversation ID, it matches the thread name in the terminal title (`<thread> | <project>`) and the working directory against `session_index.jsonl` and the session records in this Mac's `$CODEX_HOME` (`~/.codex` by default). If several conversations share that name and directory, it picks the most recently updated one and prints a note. If none matches, the agent starts a new conversation rather than stopping at a picker. The account and profile must have access to the saved conversation. A turn still running in the original conversation continues in the original terminal, so type into the conversation from one side only.
+```sh
+herdr-drover list herdr              # workspace IDs and names
+herdr-drover to-rex w1 --dry-run     # planned tabs, splits, directories, and conversation IDs as JSON
+herdr-drover to-rex w1               # prints the new Rex session ID
+```
 
-To open a single agent, pass its full pane ID with `--pane`. If you know the conversation ID, pass it with `--resume-id`. For a named Herdr session, add `--herdr-session`.
+If a Rex session with the same name exists, choose another name with `--name`. Add `--herdr-session <name>` for a named Herdr session.
+
+## Reopen a workspace on a remote machine
+
+Pass a saved Herdr SSH machine (a label or ID from `herdr machine list`) to `--machine`, and the Rex host for the same machine (a label or address from `rex hosts list`) to `--rex-server`. The workspace reopens there with that machine's directories and conversations.
+
+```sh
+herdr-drover --machine remote list herdr
+herdr-drover --machine remote --rex-server remote to-rex w3 --dry-run
+herdr-drover --machine remote --rex-server remote to-rex w3
+```
+
+`--machine` cannot be combined with `--herdr-session`. Codex records are read only from this Mac, so on a remote machine only the conversation IDs that Herdr recorded are resumed.
+
+## Reopen a single agent
+
+Pass the full pane ID with `--pane`. If the conversation ID is known, pass it with `--resume-id`.
 
 ```sh
 herdr pane list --workspace w1
 herdr-drover to-rex w1 --pane 'w1:p1' --name review
+herdr-drover to-rex w1 --pane 'w1:p1' --resume-id "$conversation_id" --name review
+```
+
+## Move a Rex session back to Herdr
+
+```sh
+herdr-drover list rex
+herdr-drover to-herdr project --name project-review
 rex block ls -s project --short=false
 herdr-drover to-herdr project --pane "$block_id" --resume-id "$conversation_id"
 ```
 
-## What carries over
+Panes beyond the first are split to the right in Herdr.
 
-- Tab names, the number of panes in each tab, and working directories. From Herdr to Rex, the split direction, nesting, and ratio reported by `herdr pane layout` are reproduced. From Rex to Herdr, additional panes are split to the right. Floating panes and scrollback are not transferred.
-- A pane that ran an editor or a development server gets a new shell in its working directory. Agents resume by conversation ID; their original launch options and unsent prompt text are not sent again.
+## Reopen a workspace by hand
+
+Without herdr-drover, the same result comes from the Herdr and Rex CLIs.
+
+1. Run `herdr api snapshot`. It lists workspaces, tabs, and panes. Each pane has `cwd`, `agent`, and, when Herdr knows it, `agent_session` such as `{"agent":"codex","kind":"id","value":"<UUID>"}`.
+2. For each tab, run `herdr pane layout --pane <any pane in the tab>`. Each split has `direction` (`right` or `down`), `ratio` (the share of the first side), and `rect`.
+3. Create the session from the first tab's top-left pane: `rex new <workspace> --window <tab> --json --cwd <dir>`. For an agent pane, append `--keep-open -- codex resume <UUID>` or `--keep-open -- claude --resume <UUID>`. Save `.session_id` and `.initial_windows[0].block_ids[0]`.
+4. Open each further tab with `rex window new -s <session> <tab> --focus=false --json --cwd <dir>`, adding the agent command the same way.
+5. Rebuild each tab's splits from the outermost inward. Split the block that holds the first side's top-left pane: `rex split -s <session> -b <block> --split=right --ratio=<percent> --focus=false --json --cwd <dir>`. Use `--split=below` for Herdr's `down`. `--ratio` is the new pane's share, `round((1 - ratio) * 100)`. Save `.block_ids[0]` for the splits inside the new pane.
+6. If Herdr has no Codex conversation ID, take the thread name from the pane's terminal title (`<thread> | <project>`). Find its `id` in `~/.codex/session_index.jsonl` (a later line for the same `id` is a rename), and confirm that the first line of `~/.codex/sessions/**/rollout-*-<id>.jsonl` has the pane's directory as `payload.cwd`. If several match, use the most recently updated.
+
+## Check the result
+
+- Compare the layout: `herdr pane layout --pane <pane>` against `rex session inspect <session> --json`.
+- Read each agent pane with `rex capture -b <block> --trim`. It should show the resumed conversation, not a conversation picker or a login screen.
+- Herdr and Rex now show the same conversations. A turn already running continues in the original terminal, so type into each conversation from one side only.
+
+## Rename tabs
+
+Rex tabs take their names from Herdr. To keep the names in both, rename in Herdr with `herdr tab rename <tab_id> <name>` and reopen with `scripts/sync-to-rex.sh --replace`. To rename only in Rex, use `rex window rename <window> <name>`.
+
+## Finish the move
+
+After checking the result, close the Herdr workspace with `herdr workspace close <workspace_id>`. This ends the programs running in it, so do it only when asked.
+
+## Troubleshooting
+
+| Message or symptom | What to do |
+|---|---|
+| `a destination named "<name>" exists; select a different --name` | Pass `--name`, or close the old Rex session with `rex kill <session>` (its programs end). |
+| `pane <id>: local directory unavailable: <dir>` | The directory does not exist on this Mac. For a workspace on another machine, use `--machine` and `--rex-server`. |
+| `<pane>: starting a new <agent> conversation (no session ID found)` | No conversation matched. Find the ID and reopen that pane with `--pane` and `--resume-id`. |
+| `<n> Codex conversations are named "<thread>" in <dir>; resuming the most recently updated` | Check that the pane shows the intended conversation; if not, reopen it with `--resume-id`. |
+| A Codex pane shows the login screen | Codex is not signed in on that machine. Run `codex login` there, then reopen the pane. |
+| `partial destination <id> remains; inspect it before retrying` | Inspect it with `rex session inspect <id>` (or `herdr workspace get <id>`), close it, and retry. |
+| `could not lock destination "<name>" for transfer` | Another transfer to the same name is running. Wait for it to finish. |
+
+## Reference
+
+### How agents are resumed
+
+Codex and Claude Code are supported. herdr-drover starts `codex resume <UUID>` or `claude --resume <UUID>` from the conversation ID that Herdr recorded, or from a record that Rex trusts for resuming. When Herdr has no Codex ID, it matches the terminal title and directory against this Mac's `$CODEX_HOME` (`~/.codex` by default), as in step 6 of [Reopen a workspace by hand](#reopen-a-workspace-by-hand). If nothing matches, the agent starts a new conversation rather than stopping at a picker. Agents start in the normal mode that asks for approval; launch options from the original pane, such as flags that skip approval prompts, are not carried over.
+
+### What carries over
+
+- Tab names, the panes in each tab, and working directories. From Herdr to Rex, the split direction, nesting, and ratio are reproduced. Floating panes and scrollback are not transferred.
+- A pane that ran an editor or a development server gets a new shell in its working directory. Unsent prompt text is not sent again.
 - A `CODEX_HOME` or `CLAUDE_CONFIG_DIR` that Rex recorded for resuming is passed to the agent's Herdr pane. From Herdr to Rex, the destination's default profile is used.
-- If a transfer fails partway, the ID of the destination created so far is printed so you can inspect it. Concurrent transfers take a local lock per destination machine and name, kept in `$XDG_STATE_HOME/herdr-drover` (`~/.local/state/herdr-drover` by default).
-
-## Development
-
-```sh
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-targets
-shellcheck -s sh scripts/sync-to-rex.sh tests/manager.sh
-```
-
-The tests put `tests/manager.sh` in place of Herdr and Rex, so they exercise transfers and the script without touching real sessions. The script tests need `jq`.
-
-The overview image is `docs/overview.html` captured with headless Chrome at 1600×900 and a device scale factor of 2. Add `?lang=en` to the URL for `docs/overview-en.png`; without it, the page renders the Japanese `docs/overview-ja.png`.
+- Concurrent transfers take a local lock per destination machine and name in `$XDG_STATE_HOME/herdr-drover` (`~/.local/state/herdr-drover` by default).
 
 ## License
 
