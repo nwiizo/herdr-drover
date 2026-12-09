@@ -3,41 +3,6 @@ use std::{env, os::unix::fs::symlink, path::Path};
 use tempfile::tempdir;
 
 #[test]
-fn tui_opens_the_same_destination_on_repeated_presses() {
-    let dir = tempdir().unwrap();
-    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/manager.sh");
-    for tool in ["herdr", "rex", "osascript"] {
-        symlink(&fixture, dir.path().join(tool)).unwrap();
-    }
-    let path = env::join_paths([dir.path(), Path::new("/bin"), Path::new("/usr/bin")]).unwrap();
-    for _ in 0..2 {
-        let output = Command::new(env!("CARGO_BIN_EXE_herdr-drover"))
-            .env_clear()
-            .env("PATH", &path)
-            .env("HOME", dir.path())
-            .env("HERDR_ACTIVE_WORKSPACE_ID", "w1")
-            .env("HERDR_SOCKET_PATH", dir.path().join("test.sock"))
-            .env("FIXTURE_TUI", "1")
-            .arg("open-in-rex")
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-    }
-    assert_eq!(
-        std::fs::read_to_string(dir.path().join("opened")).unwrap(),
-        "s2\ns2\n"
-    );
-    assert_eq!(
-        std::fs::read_to_string(dir.path().join("created")).unwrap(),
-        "new\n"
-    );
-}
-
-#[test]
 fn documents_both_transfer_directions() {
     let output = Command::new(env!("CARGO_BIN_EXE_herdr-drover"))
         .arg("--help")
@@ -112,19 +77,6 @@ fn remote_destination_uses_its_own_directories_and_targets() {
     assert_eq!(String::from_utf8_lossy(&created.stdout).trim(), "s2");
     let targets = std::fs::read_to_string(remote.path().join("targets")).unwrap();
     assert!(targets.contains("herdr --machine m1") && targets.contains("rex -S studio"));
-}
-
-#[test]
-fn open_in_rex_rejects_remote_targets() {
-    let dir = tempdir().unwrap();
-    let result = transfer_in(
-        dir.path(),
-        &["--rex-server", "studio", "open-in-rex"],
-        true,
-        &[],
-    );
-    assert!(!result.status.success());
-    assert!(String::from_utf8_lossy(&result.stderr).contains("use to-rex"));
 }
 
 #[test]

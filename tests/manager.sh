@@ -12,9 +12,6 @@ case "$1" in
     *) [ -z "${FIXTURE_REMOTE:-}" ] || exit 2 ;;
 esac
 case "$(basename "$0"):$1:$2" in
-    osascript:*)
-        for session_id do :; done
-        printf '%s\n' "$session_id" >> "$HOME/opened" ;;
     herdr:api:snapshot)
         # FIXTURE_UNREPORTED leaves only Codex's terminal title to identify the conversation.
         session=$(printf ',"agent_session":{"agent":"codex","kind":"id","value":"%s"}' "$uuid")
@@ -35,8 +32,6 @@ case "$(basename "$0"):$1:$2" in
         # FIXTURE_EXISTING keeps a session named like the source until it is killed.
         if [ -n "${FIXTURE_EXISTING:-}" ] && [ ! -e "$HOME/killed" ]; then
             printf '{"sessions":[{"session_id":"s1","label":"project"}]}\n'
-        elif [ -f "$HOME/created" ]; then
-            printf '{"sessions":[{"session_id":"s2","label":"renamed by user"}]}\n'
         else
             printf '{"sessions":[]}\n'
         fi ;;
@@ -49,7 +44,6 @@ case "$(basename "$0"):$1:$2" in
         else
             [ "$#" -eq 12 ] && [ "${11}" = resume ] && [ "${12}" = "$uuid" ] || exit 2
         fi
-        if [ "${FIXTURE_TUI:-0}" = 1 ]; then printf 'new\n' >> "$HOME/created"; fi
         printf 'new\n' >> "$HOME/new-calls"
         printf '{"session_id":"s2","initial_windows":[{"block_ids":["b2"]}]}\n' ;;
     rex:split:-s)

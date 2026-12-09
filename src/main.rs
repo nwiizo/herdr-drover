@@ -3,7 +3,6 @@ mod launch;
 mod layout;
 mod native;
 mod plan;
-mod tui;
 
 use anyhow::{Context, Result, ensure};
 use clap::{Args, Parser, Subcommand, ValueEnum};
@@ -37,8 +36,6 @@ enum Manager {
 enum Action {
     /// List source IDs and names.
     List { manager: Manager },
-    /// Open the workspace selected in the Herdr TUI in Rex.app.
-    OpenInRex,
     /// Launch a Herdr workspace in a new Rex session.
     ToRex(Transfer),
     /// Launch a Rex session in a new Herdr workspace.
@@ -95,7 +92,6 @@ fn main() -> Result<()> {
         rex_server: cli.rex_server,
     };
     let (req, destination, plan) = match cli.action {
-        Action::OpenInRex => return tui::open(&c),
         Action::List { manager } => {
             for (id, name) in entries(&c, manager)? {
                 println!("{id}\t{name}");
