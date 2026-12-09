@@ -1,5 +1,5 @@
 #!/bin/sh
-# Reopen every Herdr workspace as a Rex session with herdr-rex: on this Mac,
+# Reopen every Herdr workspace as a Rex session with herdr-drover: on this Mac,
 # and on each enabled Herdr machine whose SSH target is also a Rex host.
 #
 # Usage: scripts/sync-to-rex.sh [--dry-run] [--replace]
@@ -7,7 +7,7 @@
 #   --replace  close the Rex session named like the workspace and create it again
 #              (its programs end); by default such a workspace is skipped
 #
-# Each destination runs in parallel. Requires herdr, herdr-rex, jq, and Rex
+# Each destination runs in parallel. Requires herdr, herdr-drover, jq, and Rex
 # (REX_BIN, rex on PATH, or Rex.app). Exits 1 if any workspace failed.
 set -u
 
@@ -22,7 +22,7 @@ for arg do
 done
 
 rex=${REX_BIN:-$(command -v rex || echo '/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex')}
-for tool in herdr herdr-rex jq "$rex"; do
+for tool in herdr herdr-drover jq "$rex"; do
     command -v "$tool" >/dev/null || { echo "missing $tool" >&2; exit 1; }
 done
 tab=$(printf '\t')
@@ -30,11 +30,11 @@ tab=$(printf '\t')
 # Each destination runs in its own background subshell with its own
 # machine and host; both are empty for this Mac.
 machine='' host=''
-herdr_rex() {
+drover() {
     if [ -n "$machine" ]; then
-        herdr-rex --machine "$machine" --rex-server "$host" "$@"
+        herdr-drover --machine "$machine" --rex-server "$host" "$@"
     else
-        herdr-rex "$@"
+        herdr-drover "$@"
     fi
 }
 rex_at() {
@@ -44,7 +44,7 @@ rex_at() {
 # sync LABEL: copy the workspaces of the selected Herdr server into its Rex.
 sync() {
     where=$1
-    if ! sessions=$(rex_at ls --json) || ! workspaces=$(herdr_rex list herdr); then
+    if ! sessions=$(rex_at ls --json) || ! workspaces=$(drover list herdr); then
         echo "$where: cannot list Herdr workspaces or Rex sessions" >&2
         return 1
     fi
@@ -56,13 +56,13 @@ sync() {
         if [ -n "$existing" ] && [ -z "$replace" ]; then
             echo "$where: skipped $name (Rex session exists)"
         elif [ -n "$dry_run" ]; then
-            if herdr_rex to-rex "$id" --dry-run >/dev/null; then
+            if drover to-rex "$id" --dry-run >/dev/null; then
                 echo "$where: would ${existing:+re}create $name"
             else
                 echo "$where: failed $name" >&2
                 status=1
             fi
-        elif close "$existing" && created=$(herdr_rex to-rex "$id"); then
+        elif close "$existing" && created=$(drover to-rex "$id"); then
             echo "$where: ${existing:+re}created $name $created"
         else
             echo "$where: failed $name" >&2

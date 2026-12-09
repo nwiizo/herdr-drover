@@ -11,7 +11,7 @@ fn tui_opens_the_same_destination_on_repeated_presses() {
     }
     let path = env::join_paths([dir.path(), Path::new("/bin"), Path::new("/usr/bin")]).unwrap();
     for _ in 0..2 {
-        let output = Command::new(env!("CARGO_BIN_EXE_herdr-rex"))
+        let output = Command::new(env!("CARGO_BIN_EXE_herdr-drover"))
             .env_clear()
             .env("PATH", &path)
             .env("HOME", dir.path())
@@ -39,7 +39,7 @@ fn tui_opens_the_same_destination_on_repeated_presses() {
 
 #[test]
 fn documents_both_transfer_directions() {
-    let output = Command::new(env!("CARGO_BIN_EXE_herdr-rex"))
+    let output = Command::new(env!("CARGO_BIN_EXE_herdr-drover"))
         .arg("--help")
         .output()
         .unwrap();
@@ -64,7 +64,7 @@ fn transfer_in(
     symlink(&fixture, &rex).unwrap();
     symlink(&fixture, dir.join("herdr")).unwrap();
     let path = env::join_paths([dir, Path::new("/usr/bin"), Path::new("/bin")]).unwrap();
-    Command::new(env!("CARGO_BIN_EXE_herdr-rex"))
+    Command::new(env!("CARGO_BIN_EXE_herdr-drover"))
         .env_clear()
         .env("PATH", path)
         .env("HOME", dir)
@@ -261,7 +261,7 @@ fn sync(dir: &Path, args: &[&str], fixture_env: &[(&str, &str)]) -> std::process
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/manager.sh");
     symlink(&fixture, dir.join("herdr")).unwrap();
     symlink(&fixture, dir.join("rex")).unwrap();
-    symlink(env!("CARGO_BIN_EXE_herdr-rex"), dir.join("herdr-rex")).unwrap();
+    symlink(env!("CARGO_BIN_EXE_herdr-drover"), dir.join("herdr-drover")).unwrap();
     // The fixtures come first; jq and sh come from the caller's PATH.
     let inherited = env::var_os("PATH").unwrap_or_default();
     let path =

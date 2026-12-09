@@ -167,7 +167,7 @@ fn state_dir() -> Result<std::path::PathBuf> {
         .map(PathBuf::from)
         .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state")))
         .context("no local state directory")?
-        .join("herdr-rex");
+        .join("herdr-drover");
     fs::create_dir_all(&state)?;
     Ok(state)
 }
