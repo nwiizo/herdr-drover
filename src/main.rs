@@ -11,6 +11,8 @@ use native::{Clients, field, rows};
 #[derive(Parser)]
 #[command(
     version,
+    propagate_version = true,
+    after_long_help = "Preview a move\n  herdr-drover list herdr\n  herdr-drover to-rex w1 --dry-run\n\nReplace w1 with the listed workspace ID. Check directories and conversation IDs before creating a session.",
     about = "Reopen local workspaces and coding-agent conversations in Herdr or Rex"
 )]
 struct Cli {
